@@ -1,0 +1,993 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>芝加哥逛街地圖｜Magnificent Mile</title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&family=Quicksand:wght@500;700&display=swap" rel="stylesheet">
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      font-family: 'Noto Sans TC', 'Quicksand', sans-serif;
+      background: #0d1b2a;
+      color: #e0e7ff;
+      min-height: 100vh;
+    }
+
+    /* HEADER */
+    .hero {
+      position: relative;
+      height: 280px;
+      background:
+        linear-gradient(135deg, #1b4965 0%, #005f73 40%, #0a9396 70%, #94d2bd 100%);
+      overflow: hidden;
+      display: flex;
+      align-items: flex-end;
+    }
+
+    .hero::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background:
+        radial-gradient(ellipse at 20% 80%, rgba(255,255,255,0.08) 0%, transparent 60%),
+        radial-gradient(ellipse at 80% 20%, rgba(255,255,255,0.05) 0%, transparent 50%);
+    }
+
+    .hero-skyline {
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      height: 160px;
+      opacity: 0.18;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1200 160'%3E%3Crect x='50' y='60' width='40' height='100' fill='%23ffffff'/%3E%3Crect x='95' y='30' width='30' height='130' fill='%23ffffff'/%3E%3Crect x='130' y='50' width='50' height='110' fill='%23ffffff'/%3E%3Crect x='200' y='10' width='35' height='150' fill='%23ffffff'/%3E%3Crect x='240' y='70' width='60' height='90' fill='%23ffffff'/%3E%3Crect x='310' y='40' width='25' height='120' fill='%23ffffff'/%3E%3Crect x='340' y='0' width='20' height='160' fill='%23ffffff'/%3E%3Crect x='370' y='55' width='45' height='105' fill='%23ffffff'/%3E%3Crect x='430' y='20' width='55' height='140' fill='%23ffffff'/%3E%3Crect x='500' y='45' width='30' height='115' fill='%23ffffff'/%3E%3Crect x='540' y='5' width='35' height='155' fill='%23ffffff'/%3E%3Crect x='590' y='60' width='50' height='100' fill='%23ffffff'/%3E%3Crect x='650' y='35' width='28' height='125' fill='%23ffffff'/%3E%3Crect x='690' y='70' width='42' height='90' fill='%23ffffff'/%3E%3Crect x='750' y='15' width='38' height='145' fill='%23ffffff'/%3E%3Crect x='800' y='50' width='55' height='110' fill='%23ffffff'/%3E%3Crect x='870' y='25' width='32' height='135' fill='%23ffffff'/%3E%3Crect x='915' y='55' width='48' height='105' fill='%23ffffff'/%3E%3Crect x='975' y='40' width='25' height='120' fill='%23ffffff'/%3E%3Crect x='1010' y='65' width='60' height='95' fill='%23ffffff'/%3E%3Crect x='1080' y='30' width='35' height='130' fill='%23ffffff'/%3E%3Crect x='1120' y='50' width='50' height='110' fill='%23ffffff'/%3E%3C/svg%3E");
+      background-size: cover;
+      background-position: bottom;
+      background-repeat: no-repeat;
+    }
+
+    .hero-content {
+      position: relative;
+      z-index: 2;
+      padding: 0 40px 32px;
+      width: 100%;
+    }
+
+    .hero-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: rgba(255,255,255,0.15);
+      backdrop-filter: blur(10px);
+      border: 1px solid rgba(255,255,255,0.25);
+      border-radius: 50px;
+      padding: 4px 14px;
+      font-size: 12px;
+      font-weight: 500;
+      color: #a7f3d0;
+      margin-bottom: 12px;
+      letter-spacing: 0.5px;
+    }
+
+    .hero-badge::before {
+      content: '';
+      width: 6px;
+      height: 6px;
+      background: #34d399;
+      border-radius: 50%;
+      animation: pulse 2s infinite;
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.5; transform: scale(0.8); }
+    }
+
+    .hero h1 {
+      font-family: 'Quicksand', sans-serif;
+      font-size: 42px;
+      font-weight: 700;
+      color: #ffffff;
+      text-shadow: 0 2px 20px rgba(0,0,0,0.3);
+      line-height: 1.2;
+    }
+
+    .hero h1 span {
+      display: block;
+      font-size: 18px;
+      font-weight: 500;
+      opacity: 0.85;
+      margin-top: 6px;
+      letter-spacing: 1px;
+    }
+
+    .hero-sub {
+      margin-top: 10px;
+      font-size: 14px;
+      color: rgba(255,255,255,0.75);
+    }
+
+    /* HOTEL INFO */
+    .hotel-strip {
+      background: linear-gradient(90deg, #1e3a5f, #0f2942);
+      border-top: 1px solid rgba(255,255,255,0.08);
+      border-bottom: 1px solid rgba(255,255,255,0.08);
+      padding: 14px 40px;
+      display: flex;
+      align-items: center;
+      gap: 16px;
+    }
+
+    .hotel-icon {
+      width: 38px;
+      height: 38px;
+      background: linear-gradient(135deg, #f59e0b, #d97706);
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 18px;
+      flex-shrink: 0;
+    }
+
+    .hotel-info h3 {
+      font-size: 14px;
+      font-weight: 700;
+      color: #fbbf24;
+    }
+
+    .hotel-info p {
+      font-size: 12px;
+      color: rgba(255,255,255,0.6);
+      margin-top: 1px;
+    }
+
+    .hotel-walk {
+      margin-left: auto;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      color: rgba(255,255,255,0.5);
+      background: rgba(255,255,255,0.05);
+      padding: 6px 12px;
+      border-radius: 8px;
+      border: 1px solid rgba(255,255,255,0.08);
+    }
+
+    .hotel-walk strong {
+      color: #34d399;
+      font-size: 14px;
+    }
+
+    /* LAYOUT */
+    .layout {
+      display: grid;
+      grid-template-columns: 340px 1fr;
+      height: calc(100vh - 280px - 67px);
+      min-height: 500px;
+    }
+
+    /* SIDEBAR */
+    .sidebar {
+      background: #111827;
+      border-right: 1px solid rgba(255,255,255,0.06);
+      overflow-y: auto;
+      padding: 20px 0;
+    }
+
+    .sidebar::-webkit-scrollbar { width: 4px; }
+    .sidebar::-webkit-scrollbar-track { background: transparent; }
+    .sidebar::-webkit-scrollbar-thumb { background: #374151; border-radius: 2px; }
+
+    .category {
+      margin-bottom: 6px;
+    }
+
+    .category-header {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 20px;
+      cursor: pointer;
+      transition: background 0.15s;
+      user-select: none;
+    }
+
+    .category-header:hover {
+      background: rgba(255,255,255,0.04);
+    }
+
+    .cat-icon {
+      width: 32px;
+      height: 32px;
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 16px;
+      flex-shrink: 0;
+    }
+
+    .cat-icon.shopping { background: rgba(167, 139, 250, 0.2); }
+    .cat-icon.food { background: rgba(251, 191, 36, 0.2); }
+    .cat-icon.attraction { background: rgba(52, 211, 153, 0.2); }
+    .cat-icon.nature { background: rgba(56, 189, 248, 0.2); }
+
+    .cat-label {
+      flex: 1;
+    }
+
+    .cat-label h4 {
+      font-size: 13px;
+      font-weight: 600;
+      color: #f3f4f6;
+    }
+
+    .cat-label span {
+      font-size: 11px;
+      color: #6b7280;
+    }
+
+    .cat-count {
+      font-size: 11px;
+      background: rgba(255,255,255,0.08);
+      color: #9ca3af;
+      padding: 2px 8px;
+      border-radius: 12px;
+    }
+
+    .cat-arrow {
+      font-size: 10px;
+      color: #4b5563;
+      transition: transform 0.2s;
+    }
+
+    .category.open .cat-arrow {
+      transform: rotate(180deg);
+    }
+
+    .places {
+      display: none;
+      padding: 4px 0 8px;
+    }
+
+    .category.open .places {
+      display: block;
+    }
+
+    .place-item {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      padding: 9px 20px 9px 62px;
+      cursor: pointer;
+      transition: background 0.12s;
+      border-left: 2px solid transparent;
+    }
+
+    .place-item:hover {
+      background: rgba(255,255,255,0.04);
+      border-left-color: #6b7280;
+    }
+
+    .place-item.active {
+      background: rgba(167, 139, 250, 0.08);
+      border-left-color: #a78bfa;
+    }
+
+    .place-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      margin-top: 4px;
+      flex-shrink: 0;
+    }
+
+    .place-dot.shopping { background: #a78bfa; }
+    .place-dot.food { background: #fbbf24; }
+    .place-dot.attraction { background: #34d399; }
+    .place-dot.nature { background: #38bdf8; }
+    .place-dot.hotel { background: #f59e0b; }
+
+    .place-text h5 {
+      font-size: 13px;
+      font-weight: 600;
+      color: #e5e7eb;
+    }
+
+    .place-text p {
+      font-size: 11px;
+      color: #6b7280;
+      margin-top: 2px;
+      line-height: 1.4;
+    }
+
+    /* MAP */
+    #map {
+      width: 100%;
+      height: 100%;
+      background: #1a2744;
+    }
+
+    .leaflet-container {
+      font-family: 'Noto Sans TC', sans-serif;
+    }
+
+    /* Custom Markers */
+    .custom-marker {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 36px;
+      height: 36px;
+      border-radius: 50% 50% 50% 0;
+      transform: rotate(-45deg);
+      box-shadow: 0 3px 12px rgba(0,0,0,0.4);
+    }
+
+    .custom-marker .emoji {
+      transform: rotate(45deg);
+      font-size: 16px;
+      line-height: 1;
+    }
+
+    .marker-hotel { background: linear-gradient(135deg, #f59e0b, #d97706); }
+    .marker-shopping { background: linear-gradient(135deg, #8b5cf6, #6d28d9); }
+    .marker-food { background: linear-gradient(135deg, #f59e0b, #ea580c); }
+    .marker-attraction { background: linear-gradient(135deg, #10b981, #059669); }
+    .marker-nature { background: linear-gradient(135deg, #0ea5e9, #0284c7); }
+
+    /* Popup */
+    .leaflet-popup-content-wrapper {
+      background: #1f2937;
+      border: 1px solid rgba(255,255,255,0.1);
+      border-radius: 12px;
+      box-shadow: 0 8px 30px rgba(0,0,0,0.5);
+      color: #e5e7eb;
+    }
+
+    .leaflet-popup-tip {
+      background: #1f2937;
+    }
+
+    .leaflet-popup-content {
+      margin: 14px 18px;
+      font-family: 'Noto Sans TC', sans-serif;
+    }
+
+    .popup-emoji {
+      font-size: 28px;
+      margin-bottom: 6px;
+    }
+
+    .popup-title {
+      font-size: 15px;
+      font-weight: 700;
+      color: #f9fafb;
+      margin-bottom: 4px;
+    }
+
+    .popup-desc {
+      font-size: 12px;
+      color: #9ca3af;
+      line-height: 1.5;
+      margin-bottom: 8px;
+    }
+
+    .popup-tags {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px;
+    }
+
+    .popup-tag {
+      font-size: 10px;
+      padding: 2px 8px;
+      border-radius: 12px;
+      font-weight: 500;
+    }
+
+    .popup-tag.shopping { background: rgba(139,92,246,0.2); color: #c4b5fd; }
+    .popup-tag.food { background: rgba(251,191,36,0.2); color: #fcd34d; }
+    .popup-tag.attraction { background: rgba(52,211,153,0.2); color: #6ee7b7; }
+    .popup-tag.nature { background: rgba(56,189,248,0.2); color: #7dd3fc; }
+    .popup-tag.hotel { background: rgba(245,158,11,0.2); color: #fcd34d; }
+
+    /* LEGEND */
+    .map-legend {
+      position: absolute;
+      bottom: 30px;
+      right: 20px;
+      z-index: 1000;
+      background: rgba(17, 24, 39, 0.9);
+      backdrop-filter: blur(10px);
+      border: 1px solid rgba(255,255,255,0.1);
+      border-radius: 12px;
+      padding: 12px 16px;
+      min-width: 160px;
+    }
+
+    .legend-title {
+      font-size: 11px;
+      font-weight: 700;
+      color: #6b7280;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+      margin-bottom: 8px;
+    }
+
+    .legend-item {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 5px;
+      font-size: 12px;
+      color: #d1d5db;
+    }
+
+    .legend-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+
+    /* Responsive */
+    @media (max-width: 768px) {
+      .layout { grid-template-columns: 1fr; grid-template-rows: auto 420px; }
+      .sidebar { max-height: 280px; }
+      .hero h1 { font-size: 28px; }
+      .hero { height: 220px; }
+      .hotel-strip { padding: 12px 20px; flex-wrap: wrap; }
+      .hotel-walk { margin-left: 0; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- HERO HEADER -->
+<div class="hero">
+  <div class="hero-skyline"></div>
+  <div class="hero-content">
+    <div class="hero-badge">互動式逛街地圖</div>
+    <h1>芝加哥 Magnificent Mile<span>芝加哥精華購物大道</span></h1>
+    <p class="hero-sub">國中生會愛的店家・餐廳・景點｜步行範圍內</p>
+  </div>
+</div>
+
+<!-- HOTEL INFO STRIP -->
+<div class="hotel-strip">
+  <div class="hotel-icon">🏨</div>
+  <div class="hotel-info">
+    <h3>Holiday Inn Express &amp; Suites Chicago Magnificent Mile</h3>
+    <p>512 N Columbus Dr, Chicago, IL 60611 &nbsp;|&nbsp; Michigan Ave 核心地帶</p>
+  </div>
+  <div class="hotel-walk">
+    <strong>🚶 0–5 min</strong> 抵達主要購物區
+  </div>
+</div>
+
+<!-- MAIN LAYOUT -->
+<div class="layout">
+
+  <!-- SIDEBAR -->
+  <div class="sidebar" id="sidebar">
+
+    <!-- SHOPPING -->
+    <div class="category open" data-cat="shopping">
+      <div class="category-header" onclick="toggleCat(this)">
+        <div class="cat-icon shopping">🛍️</div>
+        <div class="cat-label">
+          <h4>購物</h4>
+          <span>潮牌・玩具・糖果</span>
+        </div>
+        <span class="cat-count">7</span>
+        <span class="cat-arrow">▼</span>
+      </div>
+      <div class="places">
+        <div class="place-item" onclick="flyTo(41.8913, -87.6242, 'Nike Michigan Avenue', 16)" data-lat="41.8913" data-lng="-87.6242">
+          <div class="place-dot shopping"></div>
+          <div class="place-text">
+            <h5>Nike Michigan Avenue</h5>
+            <p>三層樓旗艦店，限量球鞋與 Jordan 系列</p>
+          </div>
+        </div>
+        <div class="place-item" onclick="flyTo(41.8986, -87.6246, 'American Girl Place', 16)" data-lat="41.8986" data-lng="-87.6246">
+          <div class="place-dot shopping"></div>
+          <div class="place-text">
+            <h5>American Girl Place</h5>
+            <p>人氣娃娃改頭髮、吃下午茶、買周邊</p>
+          </div>
+        </div>
+        <div class="place-item" onclick="flyTo(41.8992, -87.6236, 'LEGO Store Michigan Ave', 16)" data-lat="41.8992" data-lng="-87.6236">
+          <div class="place-dot shopping"></div>
+          <div class="place-text">
+            <h5>LEGO Store</h5>
+            <p>巨大樂高模型與客製化小人偶</p>
+          </div>
+        </div>
+        <div class="place-item" onclick="flyTo(41.8994, -87.6242, 'Hershey's Chocolate World', 16)" data-lat="41.8994" data-lng="-87.6242">
+          <div class="place-dot shopping"></div>
+          <div class="place-text">
+            <h5>Hershey's Chocolate World</h5>
+            <p>巨大糖果店・巧克力火車・DIY巧克力</p>
+          </div>
+        </div>
+        <div class="place-item" onclick="flyTo(41.8988, -87.6237, 'The Disney Store', 16)" data-lat="41.8988" data-lng="-87.6237">
+          <div class="place-dot shopping"></div>
+          <div class="place-text">
+            <h5>The Disney Store</h5>
+            <p>迪士尼周邊・ Pixar・漫威・星際大戰</p>
+          </div>
+        </div>
+        <div class="place-item" onclick="flyTo(41.8976, -87.6227, 'Water Tower Place', 16)" data-lat="41.8976" data-lng="-87.6227">
+          <div class="place-dot shopping"></div>
+          <div class="place-text">
+            <h5>Water Tower Place</h5>
+            <p>6層樓商場・American Girl 也在這裡</p>
+          </div>
+        </div>
+        <div class="place-item" onclick="flyTo(41.8993, -87.6246, 'Oak Street（精品街）', 16)" data-lat="41.8993" data-lng="-87.6246">
+          <div class="place-dot shopping"></div>
+          <div class="place-text">
+            <h5>Oak Street</h5>
+            <p>時尚潮流街・網紅牆・設計師品牌</p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- FOOD -->
+    <div class="category" data-cat="food">
+      <div class="category-header" onclick="toggleCat(this)">
+        <div class="cat-icon food">🍔</div>
+        <div class="cat-label">
+          <h4>美食</h4>
+          <span>IG打卡・美式・甜點</span>
+        </div>
+        <span class="cat-count">6</span>
+        <span class="cat-arrow">▼</span>
+      </div>
+      <div class="places">
+        <div class="place-item" onclick="flyTo(41.8912, -87.6234, 'Giordano's', 16)" data-lat="41.8912" data-lng="-87.6234">
+          <div class="place-dot food"></div>
+          <div class="place-text">
+            <h5>Giordano's 深盤披薩</h5>
+            <p>芝加哥傳統深底披薩・起司爆多</p>
+          </div>
+        </div>
+        <div class="place-item" onclick="flyTo(41.8953, -87.6241, 'Café Ba-Ba-Reeba!', 16)" data-lat="41.8953" data-lng="-87.6241">
+          <div class="place-dot food"></div>
+          <div class="place-text">
+            <h5>Café Ba-Ba-Reeba!</h5>
+            <p>西班牙 tapas・IG 最愛・氣氛佳</p>
+          </div>
+        </div>
+        <div class="place-item" onclick="flyTo(41.8918, -87.6249, 'Ghirardelli Ice Cream', 16)" data-lat="41.8918" data-lng="-87.6249">
+          <div class="place-dot food"></div>
+          <div class="place-text">
+            <h5>Ghirardelli Ice Cream</h5>
+            <p>手工冰淇淋・焦糖聖代・巧克力愛好者天堂</p>
+          </div>
+        </div>
+        <div class="place-item" onclick="flyTo(41.9006, -87.6303, 'Navy Pier 美食街', 16)" data-lat="41.9006" data-lng="-87.6303">
+          <div class="place-dot food"></div>
+          <div class="place-text">
+            <h5>Navy Pier 美食街</h5>
+            <p>遊樂設施＋美食攤位・湖邊風景</p>
+          </div>
+        </div>
+        <div class="place-item" onclick="flyTo(41.8928, -87.6239, 'Potter's Char-Broil', 16)" data-lat="41.8928" data-lng="-87.6239">
+          <div class="place-dot food"></div>
+          <div class="place-text">
+            <h5>Potter's Char-Broil</h5>
+            <p>芝加哥經典熱狗・腿帶洋蔥・芥末醬</p>
+          </div>
+        </div>
+        <div class="place-item" onclick="flyTo(41.8993, -87.6260, 'Eataly Chicago', 16)" data-lat="41.8993" data-lng="-87.6260">
+          <div class="place-dot food"></div>
+          <div class="place-text">
+            <h5>Eataly Chicago</h5>
+            <p>義大利美食廣場・Paolo 冰淇淋・窯烤披薩</p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ATTRACTIONS -->
+    <div class="category" data-cat="attraction">
+      <div class="category-header" onclick="toggleCat(this)">
+        <div class="cat-icon attraction">🎢</div>
+        <div class="cat-label">
+          <h4>玩樂景點</h4>
+          <span>遊戲・水族館・藝術</span>
+        </div>
+        <span class="cat-count">6</span>
+        <span class="cat-arrow">▼</span>
+      </div>
+      <div class="places">
+        <div class="place-item" onclick="flyTo(41.8827, -87.6226, 'Millennium Park', 16)" data-lat="41.8827" data-lng="-87.6226">
+          <div class="place-dot attraction"></div>
+          <div class="place-text">
+            <h5>Millennium Park 千禧公園</h5>
+            <p>The Bean 雲門・夏天免費 concert</p>
+          </div>
+        </div>
+        <div class="place-item" onclick="flyTo(41.9006, -87.6303, 'Navy Pier 海军碼頭', 16)" data-lat="41.9006" data-lng="-87.6303">
+          <div class="place-dot attraction"></div>
+          <div class="place-text">
+            <h5>Navy Pier</h5>
+            <p>摩天輪・遊樂設施・音樂煙火</p>
+          </div>
+        </div>
+        <div class="place-item" onclick="flyTo(41.8915, -87.6085, 'Shedd Aquarium', 16)" data-lat="41.8915" data-lng="-87.6085">
+          <div class="place-dot attraction"></div>
+          <div class="place-text">
+            <h5>Shedd Aquarium 謝德水族館</h5>
+            <p>海豚表演・魟魚觸摸池・免費參觀日</p>
+          </div>
+        </div>
+        <div class="place-item" onclick="flyTo(41.8926, -87.6175, 'Field Museum', 16)" data-lat="41.8926" data-lng="-87.6175">
+          <div class="place-dot attraction"></div>
+          <div class="place-text">
+            <h5>Field Museum 自然歷史博物館</h5>
+            <p>暴龍化石・木乃伊・巨型恐龍骨架</p>
+          </div>
+        </div>
+        <div class="place-item" onclick="flyTo(41.8760, -87.6188, 'Blade Room & Art Institute', 16)" data-lat="41.8760" data-lng="-87.6188">
+          <div class="place-dot attraction"></div>
+          <div class="place-text">
+            <h5>Art Institute of Chicago</h5>
+            <p>世界級藝術・印象派畫作・志願服務電影</p>
+          </div>
+        </div>
+        <div class="place-item" onclick="flyTo(41.8755, -87.6192, 'RPG Game Store - Knight's Action', 16)" data-lat="41.8755" data-lng="-87.6192">
+          <div class="place-dot attraction"></div>
+          <div class="place-text">
+            <h5>Knight's Action</h5>
+            <p>桌上遊戲・角色扮演遊戲・卡牌遊戲</p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- NATURE -->
+    <div class="category" data-cat="nature">
+      <div class="category-header" onclick="toggleCat(this)">
+        <div class="cat-icon nature">🌳</div>
+        <div class="cat-label">
+          <h4>戶外・公園</h4>
+          <span>湖邊・攀岩・踩單車</span>
+        </div>
+        <span class="cat-count">4</span>
+        <span class="cat-arrow">▼</span>
+      </div>
+      <div class="places">
+        <div class="place-item" onclick="flyTo(41.8858, -87.6171, 'Maggie Daley Park', 16)" data-lat="41.8858" data-lng="-87.6171">
+          <div class="place-dot nature"></div>
+          <div class="place-text">
+            <h5>Maggie Daley Park</h5>
+            <p>攀岩牆・迷你高爾夫・波浪池</p>
+          </div>
+        </div>
+        <div class="place-item" onclick="flyTo(41.8918, -87.6080, 'Lake Michigan 湖畔', 16)" data-lat="41.8918" data-lng="-87.6080">
+          <div class="place-dot nature"></div>
+          <div class="place-text">
+            <h5>Lake Michigan 密西根湖</h5>
+            <p>沙灘・踩單車・湖上划船</p>
+          </div>
+        </div>
+        <div class="place-item" onclick="flyTo(41.8837, -87.6226, 'Crown Fountain 互動噴泉', 16)" data-lat="41.8837" data-lng="-87.6226">
+          <div class="place-dot nature"></div>
+          <div class="place-text">
+            <h5>Crown Fountain 互動噴泉</h5>
+            <p>夏天玩水・LED 臉部投影・IG 熱點</p>
+          </div>
+        </div>
+        <div class="place-item" onclick="flyTo(41.8848, -87.6205, 'Chicago Riverwalk', 16)" data-lat="41.8848" data-lng="-87.6205">
+          <div class="place-dot nature"></div>
+          <div class="place-text">
+            <h5>Chicago Riverwalk 河濱步道</h5>
+            <p>水上計程車・餐廳露台・河邊散步</p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div><!-- /sidebar -->
+
+  <!-- MAP -->
+  <div style="position:relative;">
+    <div id="map"></div>
+
+    <!-- LEGEND -->
+    <div class="map-legend">
+      <div class="legend-title">圖例</div>
+      <div class="legend-item"><div class="legend-dot" style="background:#f59e0b;"></div> 住宿</div>
+      <div class="legend-item"><div class="legend-dot" style="background:#a78bfa;"></div> 購物</div>
+      <div class="legend-item"><div class="legend-dot" style="background:#fbbf24;"></div> 美食</div>
+      <div class="legend-item"><div class="legend-dot" style="background:#34d399;"></div> 玩樂</div>
+      <div class="legend-item"><div class="legend-dot" style="background:#38bdf8;"></div> 戶外</div>
+    </div>
+  </div>
+
+</div><!-- /layout -->
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+// ─── MAP INIT ───
+const map = L.map('map', {
+  center: [41.8927, -87.6226],
+  zoom: 15,
+  zoomControl: true
+});
+
+L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', {
+  attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors &copy; <a href="https://carto.com/attributions">CARTO</a>',
+  subdomains: 'abcd',
+  maxZoom: 20
+}).addTo(map);
+
+// ─── CUSTOM MARKER FACTORY ───
+function makeMarker(type, emoji) {
+  const html = `<div class="custom-marker marker-${type}"><span class="emoji">${emoji}</span></div>`;
+  return L.divIcon({
+    html,
+    className: '',
+    iconSize: [36, 36],
+    iconAnchor: [18, 36],
+    popupAnchor: [0, -38]
+  });
+}
+
+// ─── ALL PLACES ───
+const places = [
+  // HOTEL (index 0)
+  {
+    lat: 41.8917, lng: -87.6234,
+    title: 'Holiday Inn Express & Suites',
+    desc: '住宿地點｜512 N Columbus Dr，起始與結束点',
+    emoji: '🏨', type: 'hotel', tags: ['hotel'],
+    addr: '512 N Columbus Dr, Chicago, IL 60611'
+  },
+  // SHOPPING
+  {
+    lat: 41.8913, lng: -87.6242,
+    title: 'Nike Michigan Avenue',
+    desc: '三層樓旗艦店，限量球鞋與 Jordan 系列，男生最愛',
+    emoji: '👟', type: 'shopping', tags: ['shopping'],
+    addr: '669 N Michigan Ave'
+  },
+  {
+    lat: 41.8986, lng: -87.6246,
+    title: 'American Girl Place',
+    desc: '人氣娃娃・改頭髮服務・下午茶・娃娃週邊',
+    emoji: '🧸', type: 'shopping', tags: ['shopping'],
+    addr: '835 N Michigan Ave'
+  },
+  {
+    lat: 41.8992, lng: -87.6236,
+    title: 'LEGO Store',
+    desc: '巨大樂高模型展示・客製化小人偶・限定版',
+    emoji: '🧱', type: 'shopping', tags: ['shopping'],
+    addr: '800 N Michigan Ave'
+  },
+  {
+    lat: 41.8994, lng: -87.6242,
+    title: "Hershey's Chocolate World",
+    desc: '巨大糖果店・巧克力火車・DIY 巧克力棒',
+    emoji: '🍫', type: 'shopping', tags: ['shopping'],
+    addr: '700 N Michigan Ave'
+  },
+  {
+    lat: 41.8988, lng: -87.6237,
+    title: 'The Disney Store',
+    desc: '迪士尼・Pixar・漫威・星際大戰週邊',
+    emoji: '✨', type: 'shopping', tags: ['shopping'],
+    addr: '717 N Michigan Ave'
+  },
+  {
+    lat: 41.8976, lng: -87.6227,
+    title: 'Water Tower Place',
+    desc: '6層樓購物商場，American Girl 旗艦店進駐',
+    emoji: '🏬', type: 'shopping', tags: ['shopping'],
+    addr: '835 N Michigan Ave'
+  },
+  {
+    lat: 41.8993, lng: -87.6255,
+    title: 'Oak Street 潮流街',
+    desc: '網紅打卡牆・設計師品牌・時尚街拍',
+    emoji: '📸', type: 'shopping', tags: ['shopping'],
+    addr: 'Oak St, Chicago'
+  },
+  // FOOD
+  {
+    lat: 41.8912, lng: -87.6234,
+    title: "Giordano's 深盤披薩",
+    desc: '芝加哥經典深底披薩，起司可以拉絲 30cm',
+    emoji: '🍕', type: 'food', tags: ['food'],
+    addr: '430 N Michigan Ave'
+  },
+  {
+    lat: 41.8953, lng: -87.6241,
+    title: 'Café Ba-Ba-Reeba!',
+    desc: '西班牙 tapas 餐廳，氣氛佳・IG打卡',
+    emoji: '🥘', type: 'food', tags: ['food'],
+    addr: '2024 N Halsted St'
+  },
+  {
+    lat: 41.8918, lng: -87.6249,
+    title: 'Ghirardelli Ice Cream',
+    desc: '手工冰淇淋・焦糖聖代・巧克力聖代',
+    emoji: '🍨', type: 'food', tags: ['food'],
+    addr: '410 N Michigan Ave'
+  },
+  {
+    lat: 41.9006, lng: -87.6303,
+    title: 'Navy Pier 美食街',
+    desc: '遊樂設施 + 美食攤位，欣賞密西根湖夕陽',
+    emoji: '🎡', type: 'food', tags: ['food'],
+    addr: 'Navy Pier, Chicago'
+  },
+  {
+    lat: 41.8928, lng: -87.6239,
+    title: "Potter's Char-Broil 熱狗",
+    desc: '芝加哥經典熱狗，腿帶洋蔥・芥末醬',
+    emoji: '🌭', type: 'food', tags: ['food'],
+    addr: '600 N St Clair St'
+  },
+  {
+    lat: 41.8993, lng: -87.6260,
+    title: 'Eataly Chicago',
+    desc: '義大利美食廣場，Paolo 冰淇淋・窯烤披薩',
+    emoji: '🍝', type: 'food', tags: ['food'],
+    addr: '43 E Ohio St'
+  },
+  // ATTRACTIONS
+  {
+    lat: 41.8827, lng: -87.6226,
+    title: 'Millennium Park 千禧公園',
+    desc: 'The Bean 雲門地標，夏天免費 concert',
+    emoji: '🎵', type: 'attraction', tags: ['attraction'],
+    addr: '201 E Randolph St'
+  },
+  {
+    lat: 41.9006, lng: -87.6303,
+    title: 'Navy Pier 海军碼頭',
+    desc: '摩天輪・旋轉木馬・電影・音樂煙火秀',
+    emoji: '🎢', type: 'attraction', tags: ['attraction'],
+    addr: '600 E Grand Ave'
+  },
+  {
+    lat: 41.8915, lng: -87.6085,
+    title: 'Shedd Aquarium',
+    desc: '海豚表演・魟魚觸摸池・免費參觀日',
+    emoji: '🐬', type: 'attraction', tags: ['attraction'],
+    addr: '1200 S Lake Shore Dr'
+  },
+  {
+    lat: 41.8926, lng: -87.6175,
+    title: 'Field Museum',
+    desc: '暴龍「Sue」・木乃伊・巨型恐龍骨架',
+    emoji: '🦖', type: 'attraction', tags: ['attraction'],
+    addr: '1400 S Lake Shore Dr'
+  },
+  {
+    lat: 41.8760, lng: -87.6188,
+    title: 'Art Institute of Chicago',
+    desc: '世界級藝術博物館，印象派・美國爪・志願服務電影',
+    emoji: '🎨', type: 'attraction', tags: ['attraction'],
+    addr: '111 S Michigan Ave'
+  },
+  {
+    lat: 41.8755, lng: -87.6192,
+    title: "Knight's Action 桌上遊戲店",
+    desc: '桌上遊戲・RPG・卡牌遊戲・模型槍',
+    emoji: '🎲', type: 'attraction', tags: ['attraction'],
+    addr: '1714 N Wells St'
+  },
+  // NATURE
+  {
+    lat: 41.8858, lng: -87.6171,
+    title: 'Maggie Daley Park',
+    desc: '攀岩牆・迷你高爾夫・波浪池・網紅旋轉木馬',
+    emoji: '🧗', type: 'nature', tags: ['nature'],
+    addr: '337 E Randolph St'
+  },
+  {
+    lat: 41.8918, lng: -87.6080,
+    title: 'Lake Michigan 密西根湖畔',
+    desc: '沙灘・自行車道・Kayak 划船',
+    emoji: '🏖', type: 'nature', tags: ['nature'],
+    addr: 'Lake Shore Dr, Chicago'
+  },
+  {
+    lat: 41.8837, lng: -87.6226,
+    title: 'Crown Fountain 互動噴泉',
+    desc: '夏天玩水聖地，LED 臉部投影，IG 熱點',
+    emoji: '💦', type: 'nature', tags: ['nature'],
+    addr: '201 E Randolph St'
+  },
+  {
+    lat: 41.8848, lng: -87.6205,
+    title: 'Chicago Riverwalk 河濱步道',
+    desc: '水上計程車・河邊餐廳・散步慢跑',
+    emoji: '🚤', type: 'nature', tags: ['nature'],
+    addr: 'Chicago Riverwalk'
+  },
+];
+
+// ─── ADD MARKERS ───
+places.forEach((p, i) => {
+  const icon = makeMarker(p.type, p.emoji);
+  const marker = L.marker([p.lat, p.lng], { icon }).addTo(map);
+
+  const tagsHtml = p.tags.map(t => `<span class="popup-tag ${t}">${t === 'hotel' ? '🏨 住宿' : t === 'shopping' ? '🛍️ 購物' : t === 'food' ? '🍔 美食' : t === 'attraction' ? '🎢 玩樂' : '🌳 戶外'}</span>`).join('');
+
+  marker.bindPopup(`
+    <div class="popup-emoji">${p.emoji}</div>
+    <div class="popup-title">${p.title}</div>
+    <div class="popup-desc">${p.desc}</div>
+    <div class="popup-desc" style="font-size:11px;color:#6b7280;">📍 ${p.addr}</div>
+    <div class="popup-tags">${tagsHtml}</div>
+  `);
+
+  marker.on('click', () => {
+    document.querySelectorAll('.place-item').forEach(el => el.classList.remove('active'));
+    // highlight corresponding sidebar item
+    const items = document.querySelectorAll('.place-item');
+    // match by coordinates
+    items.forEach(item => {
+      const lat = parseFloat(item.dataset.lat);
+      const lng = parseFloat(item.dataset.lng);
+      if (Math.abs(lat - p.lat) < 0.001 && Math.abs(lng - p.lng) < 0.001) {
+        item.classList.add('active');
+        item.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      }
+    });
+  });
+});
+
+// ─── FLY TO ───
+function flyTo(lat, lng, title, zoom) {
+  map.flyTo([lat, lng], zoom, { duration: 1.2 });
+  // find and trigger popup
+  places.forEach(p => {
+    if (Math.abs(p.lat - lat) < 0.001 && Math.abs(p.lng - lng) < 0.001) {
+      map.eachLayer(l => {
+        if (l instanceof L.Marker) {
+          const m = l;
+          const pos = m.getLatLng();
+          if (Math.abs(pos.lat - lat) < 0.001 && Math.abs(pos.lng - lng) < 0.001) {
+            setTimeout(() => m.openPopup(), 1200);
+          }
+        }
+      });
+    }
+  });
+}
+
+// ─── CATEGORY TOGGLE ───
+function toggleCat(el) {
+  const cat = el.closest('.category');
+  cat.classList.toggle('open');
+}
+
+// ─── AUTO-OPEN HOTEL POPUP ───
+setTimeout(() => {
+  map.eachLayer(l => {
+    if (l instanceof L.Marker) {
+      const pos = l.getLatLng();
+      if (Math.abs(pos.lat - 41.8917) < 0.001) {
+        l.openPopup();
+      }
+    }
+  });
+}, 800);
+</script>
+</body>
+</html>
